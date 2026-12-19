@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  * SPDX-FileCopyrightText: Copyright 2026 Mixed Bug Method Contributors
  *
- * 隐私政策事实准确性契约（v1.0.91）：
+ * 隐私政策事实准确性契约（v1.0.92）：
  * 隐私政策文本随 APK 分发，其陈述必须与产品/发布事实一致：
  *  - 发布仓库可见性：GitHub 仓库已公开，不得再称「私有」。
  *  - 版本头必须反映当前发布版本，不得停留在历史版本。
@@ -45,8 +45,8 @@ class PrivacyPolicyAccuracyTest {
     fun `版本头须反映当前发布版本`() {
         val text = readPrivacy()
         Assert.assertTrue(
-            "隐私政策版本头须标注当前版本 v1.0.91",
-            text.contains("v1.0.91")
+            "隐私政策版本头须标注当前版本 v1.0.92",
+            text.contains("v1.0.92")
         )
     }
 

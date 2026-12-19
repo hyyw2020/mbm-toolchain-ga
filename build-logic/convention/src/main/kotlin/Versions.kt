@@ -374,7 +374,7 @@ object Versions {
     //          ④ 契约测试补强：StreamingFileCipherTest 新增 fail-closed 全截断不变量测试。
     //          ⑤ CI 门禁：.github/workflows/release-gate.yml 校验版本元数据一致 + 全量测试 + 构建。
     //          无产品代码行为变化、无新开源库、无 SPDX 变化。签名沿用同证书，可覆盖安装。
-    const val baseVersionCode = 45
+    const val baseVersionCode = 46
     const val baseVersionName = "0.1.5"
 
     /**
@@ -407,7 +407,21 @@ object Versions {
     //          在「关于 → 许可」，第三方库在「关于 → 开源软件许可」）。NOTICE 同步当前版本
     //          与 versionCode。新增 3 个 JVM 契约测试锁定上述事实，先 RED 后 GREEN。
     //          全离线、无新开源库、无 SPDX 变化。签名沿用同证书，可覆盖安装。
-    const val releaseVersionName = "1.0.91"
+    // v1.0.92：一轮真 bug 修复 + 最新构建环境重构（不改变既有合法行为）。
+    //          Bug：RecallBlobStore.writeTo 的 KDoc 承诺「dedup 命中遗留明文时顺手改写为密文
+    //          （惰性迁移）」，与主输入法同构的 ClipboardBlobStore.writeTo（含同名单测）口径一致；
+    //          但实现只判断 target.exists() 就丢弃临时文件，从不区分已存在文件是密文还是
+    //          v1.0.33 及以前写入的遗留明文。升级后再次捕获到同内容文本时，明文文件永远不会
+    //          被改写为密文，「blob 静态 AES-256-GCM 加密」承诺对这批历史文件长期落空，
+    //          且读取端原样返回遗留明文，问题不会自行暴露。修复为与 ClipboardBlobStore 同一
+    //          判据：仅当已存在文件长度 == encodedLength(total) 才视为同内容密文去重，否则
+    //          （遗留明文 / 损坏残 file / 截断密文）用本次密文覆写。新增 RecallBlobStoreTest
+    //          3 个 JVM 单测（遗留明文惰性迁移 / 密文去重不重写 / 遗留明文仍可读），先 RED 后 GREEN。
+    //          环境重构（对齐锁定基线）：Gradle 9.8.2-all → 9.9.3-bin（华为云镜像）、
+    //          AGP 9.5.0 → 9.4.1、Kotlin 2.4.21 → 2.5.0（KSP 2.3.12 不变），settings 的
+    //          pluginManagement / dependencyResolutionManagement 双块补阿里云镜像；
+    //          全量单测零回归。全离线、无新开源库、无 SPDX 变化。签名沿用同证书，可覆盖安装。
+    const val releaseVersionName = "1.0.92"
 
     val supportedABIs = setOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
     const val fallbackABI = "arm64-v8a"

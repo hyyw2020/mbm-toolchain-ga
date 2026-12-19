@@ -96,13 +96,20 @@ object RecallBlobStore {
             }
             val sha = digest.digest().toHex()
             val target = File(dir, "$sha.bin")
-            // P3-2 修复：内容寻址下只按 sha 文件名判存在，不用密文长度做内容判据
-            // （encodedLength 与 EncryptingSink 实际写入若不一致会误判损坏并反复重写；
-            // 长度相同但内容损坏的文件则由 openDecrypted 的 GCM tag 校验兜底）。
-            if (target.exists()) {
-                // 同内容文件已存在：丢弃本次临时文件
+            // v1.0.92 真 bug：本类 KDoc 承诺「dedup 命中遗留明文时顺手改写为密文（惰性迁移）」，
+            // 与主输入法同构的 ClipboardBlobStore.writeTo 口径一致；但旧实现只判断
+            // target.exists() 就丢弃临时文件，从不区分已存在文件是密文还是 v1.0.33 及以前
+            // 写入的遗留明文 —— 升级后再次捕获到同内容时，明文文件永远不会被改写为密文，
+            // 「blob 静态 AES-256-GCM 加密」的承诺对这批历史文件长期落空，且读取端会
+            // 原样返回遗留明文，问题不会自行暴露。现与 ClipboardBlobStore 采用同一判据：
+            // 仅当已存在文件长度 == 密文封装长度（encodedLength）才视为同内容密文去重；
+            // 否则（遗留明文 / 损坏残 file / 截断密文）用本次写好的密文覆写。
+            val expectedEncLen = StreamingFileCipher.encodedLength(total)
+            if (target.exists() && target.length() == expectedEncLen) {
+                // 同内容密文已存在：内容寻址去重，丢弃本次临时文件
                 tmp.delete()
             } else {
+                if (target.exists()) target.delete()
                 if (!tmp.renameTo(target)) throw IOException("rename blob tmp -> $sha failed")
             }
             val preview = String(previewBuf, 0, previewLen, Charsets.UTF_8).take(PREVIEW_CHARS)
